@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Kisan Connect - Farmers' Community PWA</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Firebase SDKs -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js"></script>
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#166534"/>
+  <style>
+    /* Custom earthy color palette for backgrounds */
+    body { background: #f7faf5; }
+    .bg-earth { background: #e6e4c6; }
+    .bg-farm-green { background: #166534; }
+    .bg-farm-brown { background: #a16207; }
+    .bg-farm-yellow { background: #facc15; }
+    .text-farm-green { color: #166534; }
+    .text-farm-brown { color: #a16207; }
+    .text-farm-yellow { color: #facc15; }
+    .card { box-shadow: 0 2px 8px 0 #0000000d; }
+    .scrollbar-hide::-webkit-scrollbar { display: none; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center">
+
+  <!-- Header -->
+  <header id="header" class="w-full flex items-center justify-between px-4 py-3 bg-farm-green text-white shadow-md fixed top-0 left-0 z-10" style="display:none;">
+    <h1 class="text-xl font-bold tracking-wide">Kisan Connect</h1>
+    <button id="logoutBtn" class="bg-farm-yellow text-farm-green px-4 py-2 rounded font-semibold hover:bg-yellow-300 transition">Logout</button>
+  </header>
+
+  <!-- Registration/Login Form -->
+  <main id="authSection" class="w-full max-w-md mx-auto mt-24 p-6 card bg-white rounded-lg shadow-lg">
+    <h2 class="text-2xl font-bold mb-4 text-farm-green text-center">Welcome to Kisan Connect</h2>
+    <form id="registerForm" class="space-y-4">
+      <div>
+        <label class="block mb-1 font-medium text-farm-brown">Full Name</label>
+        <input type="text" id="fullName" required class="w-full px-3 py-2 border rounded focus:outline-none focus:ring-2 focus:ring-farm-green"/>
+      </div>
+      <div>
+        <label class="block mb-1 font-medium text-farm-brown">Email</label>
+        <input type="email" id="email" required class="w-full px-3 py-2 border rounded focus:outline-none focus:ring-2 focus:ring-farm-green"/>
+      </div>
+      <div>
+        <label class="block mb-1 font-medium text-farm-brown">Phone Number</label>
+        <input type="tel" id="phone" required class="w-full px-3 py-2 border rounded focus:outline-none focus:ring-2 focus:ring-farm-green"/>
+      </div>
+      <div>
+        <label class="block mb-1 font-medium text-farm-brown">Location</label>
+        <input type="text" id="location" required placeholder="Village/Town, State" class="w-full px-3 py-2 border rounded focus:outline-none focus:ring-2 focus:ring-farm-green"/>
+      </div>
+      <div>
+        <label class="block mb-1 font-medium text-farm-brown">Password</label>
+        <input type="password" id="password" required class="w-full px-3 py-2 border rounded focus:outline-none focus:ring-2 focus:ring-farm-green"/>
+      </div>
+      <div>
+        <label class="block mb-1 font-medium text-farm-brown">Profile Picture</label>
+        <input type="file" id="profilePic" accept="image/*" class="w-full"/>
+      </div>
+      <button type="submit" class="w-full bg-farm-green text-white py-2 rounded font-semibold hover:bg-green-700 transition">Register</button>
+    </form>
+    <div class="text-center mt-4">
+      <span class="text-gray-600">Already have an account?</span>
+      <button id="showLoginBtn" class="text-farm-green font-semibold underline ml-1">Login</button>
+    </div>
+    <form id="loginForm" class="space-y-4 mt-6 hidden">
+      <div>
+        <label class="block mb-1 font-medium text-farm-brown">Email</label>
+        <input type="email" id="loginEmail" required class="w-full px-3 py-2 border rounded focus:outline-none focus:ring-2 focus:ring-farm-green"/>
+      </div>
+      <div>
+        <label class="block mb-1 font-medium text-farm-brown">Password</label>
+        <input type="password" id="loginPassword" required class="w-full px-3 py-2 border rounded focus:outline-none focus:ring-2 focus:ring-farm-green"/>
+      </div>
+      <button type="submit" class="w-full bg-farm-green text-white py-2 rounded font-semibold hover:bg-green-700 transition">Login</button>
+    </form>
+    <div class="text-center mt-4 hidden" id="showRegisterDiv">
+      <span class="text-gray-600">Don't have an account?</span>
+      <button id="showRegisterBtn" class="text-farm-green font-semibold underline ml-1">Register</button>
+    </div>
+    <div id="authError" class="text-red-600 text-center mt-2"></div>
+  </main>
+
+  <!-- Main Chat Section -->
+  <section id="chatSection" class="w-full max-w-2xl mx-auto mt-24 flex flex-col h-[80vh] bg-white rounded-lg shadow-lg card" style="display:none;">
+    <!-- User Profile Card -->
+    <div class="flex items-center gap-4 p-4 border-b">
+      <img id="userProfilePic" src="" alt="Profile" class="w-14 h-14 rounded-full border-2 border-farm-green object-cover"/>
+      <div class="flex-1">
+        <div id="userName" class="font-bold text-lg text-farm-green"></div>
+        <div id="userLocation" class="text-sm text-farm-brown"></div>
+        <div id="userPhone" class="text-xs text-gray-500"></div>
+      </div>
+      <button id="editProfileBtn" style="display:none;" class="bg-farm-yellow text-farm-green px-3 py-1 rounded font-semibold hover:bg-yellow-300 transition text-sm">Edit</button>
+      <button id="deleteProfileBtn" style="display:none;" class="bg-red-600 text-white px-3 py-1 rounded font-semibold hover:bg-red-700 transition text-sm ml-2">Delete</button>
+    </div>
+    <!-- Chat Messages -->
+    <div id="chatMessages" class="flex-1 overflow-y-auto p-4 space-y-3 scrollbar-hide bg-earth"></div>
+    <!-- Message Input -->
+    <form id="messageForm" class="flex items-center gap-2 p-4 border-t bg-earth">
+      <input type="text" id="messageInput" placeholder="Type your message..." required maxlength="500"
+        class="flex-1 px-3 py-2 border rounded focus:outline-none focus:ring-2 focus:ring-farm-green"/>
+      <button type="submit" class="bg-farm-green text-white px-5 py-2 rounded font-semibold hover:bg-green-700 transition">Send</button>
+    </form>
+  </section>
+
+  <!-- Edit Profile Modal -->
+  <div id="editProfileModal" class="fixed inset-0 bg-black bg-opacity-40 flex items-center justify-center z-50 hidden">
+    <div class="bg-white rounded-lg p-6 w-full max-w-md">
+      <h3 class="text-lg font-bold mb-4 text-farm-green">Edit Profile</h3>
+      <form id="editProfileForm" class="space-y-3">
+        <div>
+          <label class="block mb-1 font-medium text-farm-brown">Full Name</label>
+          <input type="text" id="editFullName" required class="w-full px-3 py-2 border rounded focus:outline-none focus:ring-2 focus:ring-farm-green"/>
+        </div>
+        <div>
+          <label class="block mb-1 font-medium text-farm-brown">Phone Number</label>
+          <input type="tel" id="editPhone" required class="w-full px-3 py-2 border rounded focus:outline-none focus:ring-2 focus:ring-farm-green"/>
+        </div>
+        <div>
+          <label class="block mb-1 font-medium text-farm-brown">Location</label>
+          <input type="text" id="editLocation" required class="w-full px-3 py-2 border rounded focus:outline-none focus:ring-2 focus:ring-farm-green"/>
+        </div>
+        <div>
+          <label class="block mb-1 font-medium text-farm-brown">Profile Picture</label>
+          <input type="file" id="editProfilePic" accept="image/*" class="w-full"/>
+        </div>
+        <div class="flex justify-end gap-2">
+          <button type="button" id="cancelEditBtn" class="px-4 py-2 rounded bg-gray-200 text-gray-700 font-semibold">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded bg-farm-green text-white font-semibold">Save</button>
+        </div>
+      </form>
+      <div id="editProfileError" class="text-red-600 text-center mt-2"></div>
+    </div>
+  </div>
+
+  <!-- Firebase & App Logic -->
+  <script>
+    // --- Firebase Configuration (Replace with your own Firebase project config) ---
+    const firebaseConfig = {
+      apiKey: "AIzaSyBBouyEO68Ad6G2FViMNU09EPH-Rk40Q7I",
+      authDomain: "kisan-connect-5a121.firebaseapp.com",
+      projectId: "kisan-connect-5a121",
+      storageBucket: "kisan-connect-5a121.appspot.com",
+      messagingSenderId: "911916343015",
+      appId: "1:911916343015:web:ba6edde466dccb8df44c42"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth();
+    const db = firebase.firestore();
+    const storage = firebase.storage();
+    const messaging = firebase.messaging();
+
+    // --- UI Elements ---
+    const authSection = document.getElementById('authSection');
+    const chatSection = document.getElementById('chatSection');
+    const header = document.getElementById('header');
+    const logoutBtn = document.getElementById('logoutBtn');
+    const registerForm = document.getElementById('registerForm');
+    const loginForm = document.getElementById('loginForm');
+    const showLoginBtn = document.getElementById('showLoginBtn');
+    const showRegisterBtn = document.getElementById('showRegisterBtn');
+    const showRegisterDiv = document.getElementById('showRegisterDiv');
+    const authError = document.getElementById('authError');
+    const messageForm = document.getElementById('messageForm');
+    const messageInput = document.getElementById('messageInput');
+    const chatMessages = document.getElementById('chatMessages');
+    const userProfilePic = document.getElementById('userProfilePic');
+    const userName = document.getElementById('userName');
+    const userLocation = document.getElementById('userLocation');
+    const userPhone = document.getElementById('userPhone');
+
+    // --- Profile Edit & Delete Elements ---
+    const editProfileBtn = document.getElementById('editProfileBtn');
+    const deleteProfileBtn = document.getElementById('deleteProfileBtn');
+    const editProfileModal = document.getElementById('editProfileModal');
+    const editProfileForm = document.getElementById('editProfileForm');
+    const editFullName = document.getElementById('editFullName');
+    const editPhone = document.getElementById('editPhone');
+    const editLocation = document.getElementById('editLocation');
+    const editProfilePic = document.getElementById('editProfilePic');
+    const cancelEditBtn = document.getElementById('cancelEditBtn');
+    const editProfileError = document.getElementById('editProfileError');
+
+    let currentUser = null;
+    let userProfile = null;
+    let chatUnsubscribe = null;
+
+    // --- Auth UI Toggle ---
+    showLoginBtn.onclick = () => {
+      registerForm.classList.add('hidden');
+      loginForm.classList.remove('hidden');
+      showRegisterDiv.classList.remove('hidden');
+      authError.textContent = '';
+    };
+    showRegisterBtn.onclick = () => {
+      loginForm.classList.add('hidden');
+      registerForm.classList.remove('hidden');
+      showRegisterDiv.classList.add('hidden');
+      authError.textContent = '';
+    };
+
+    // --- Registration Logic ---
+    registerForm.onsubmit = async (e) => {
+      e.preventDefault();
+      authError.textContent = '';
+      const fullName = document.getElementById('fullName').value.trim();
+      const email = document.getElementById('email').value.trim();
+      const phone = document.getElementById('phone').value.trim();
+      const location = document.getElementById('location').value.trim();
+      const password = document.getElementById('password').value;
+      const profilePicFile = document.getElementById('profilePic').files[0];
+
+      if (!fullName || !email || !phone || !location || !password) {
+        authError.textContent = 'Please fill all fields.';
+        return;
+      }
+      try {
+        // Create user in Firebase Auth
+        const userCred = await auth.createUserWithEmailAndPassword(email, password);
+        const uid = userCred.user.uid;
+        let profilePicUrl = '';
+        if (profilePicFile) {
+          // Upload profile picture to Firebase Storage
+          const storageRef = storage.ref().child(`profile_pics/${uid}`);
+          await storageRef.put(profilePicFile);
+          profilePicUrl = await storageRef.getDownloadURL();
+        }
+        // Save user profile to Firestore
+        await db.collection('users').doc(uid).set({
+          fullName, email, phone, location, profilePicUrl, createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+        // Login successful, UI will update via onAuthStateChanged
+      } catch (err) {
+        authError.textContent = err.message;
+      }
+    };
+
+    // --- Login Logic ---
+    loginForm.onsubmit = async (e) => {
+      e.preventDefault();
+      authError.textContent = '';
+      const email = document.getElementById('loginEmail').value.trim();
+      const password = document.getElementById('loginPassword').value;
+      try {
+        await auth.signInWithEmailAndPassword(email, password);
+      } catch (err) {
+        authError.textContent = err.message;
+      }
+    };
+
+    // --- Logout Logic ---
+    logoutBtn.onclick = async () => {
+      await auth.signOut();
+    };
+
+    // --- Auth State Listener ---
+    auth.onAuthStateChanged(async (user) => {
+      if (user) {
+        currentUser = user;
+        // Fetch user profile
+        const doc = await db.collection('users').doc(user.uid).get();
+        userProfile = doc.data();
+        // Show chat UI
+        showChatUI();
+        // Register for push notifications
+        setupPushNotifications();
+      } else {
+        // Show auth UI
+        showAuthUI();
+      }
+    });
+
+    // --- Show Auth UI ---
+    function showAuthUI() {
+      chatSection.style.display = 'none';
+      header.style.display = 'none';
+      authSection.style.display = 'block';
+      if (chatUnsubscribe) chatUnsubscribe();
+      messageInput.value = '';
+      chatMessages.innerHTML = '';
+    }
+
+    // --- Show Chat UI ---
+    function showChatUI() {
+      authSection.style.display = 'none';
+      chatSection.style.display = 'flex';
+      header.style.display = 'flex';
+      // Fill user profile card
+      userProfilePic.src = userProfile?.profilePicUrl || 'https://ui-avatars.com/api/?name=' + encodeURIComponent(userProfile?.fullName || 'User') + '&background=166534&color=fff';
+      userName.textContent = userProfile?.fullName || '';
+      userLocation.textContent = userProfile?.location || '';
+      userPhone.textContent = userProfile?.phone || '';
+      // Show Edit/Delete buttons if userProfile is loaded
+      if (userProfile) {
+        editProfileBtn.style.display = '';
+        deleteProfileBtn.style.display = '';
+      }
+      // Listen to chat messages
+      listenToChat();
+    }
+
+    // --- Listen to Chat Messages (Real-time) ---
+    function listenToChat() {
+      if (chatUnsubscribe) chatUnsubscribe();
+      chatMessages.innerHTML = '';
+      chatUnsubscribe = db.collection('messages')
+        .orderBy('createdAt', 'asc')
+        .limitToLast(100)
+        .onSnapshot(async (snapshot) => {
+          chatMessages.innerHTML = '';
+          for (const doc of snapshot.docs) {
+            const msg = doc.data();
+            // Fetch sender profile (cache for performance)
+            let senderProfile = msg.senderProfile;
+            if (!senderProfile) {
+              const senderDoc = await db.collection('users').doc(msg.senderId).get();
+              senderProfile = senderDoc.data();
+            }
+            renderMessage(msg, senderProfile);
+          }
+          // Scroll to bottom
+          chatMessages.scrollTop = chatMessages.scrollHeight;
+        });
+    }
+
+    // --- Render a Chat Message Card ---
+    function renderMessage(msg, sender) {
+      const div = document.createElement('div');
+      div.className = "flex items-start gap-3 bg-white rounded-lg p-3 card";
+      div.innerHTML = `
+        <img src="${sender?.profilePicUrl || 'https://ui-avatars.com/api/?name=' + encodeURIComponent(sender?.fullName || 'User') + '&background=166534&color=fff'}"
+          class="w-10 h-10 rounded-full border-2 border-farm-green object-cover" alt="Profile"/>
+        <div class="flex-1">
+          <div class="flex items-center gap-2">
+            <span class="font-semibold text-farm-green">${sender?.fullName || 'User'}</span>
+            <span class="text-xs text-gray-400">${msg.createdAt?.toDate ? formatTime(msg.createdAt.toDate()) : ''}</span>
+          </div>
+          <div class="text-gray-800 mt-1 break-words">${escapeHTML(msg.text)}</div>
+        </div>
+      `;
+      chatMessages.appendChild(div);
+    }
+
+    // --- Send Message Logic ---
+    messageForm.onsubmit = async (e) => {
+      e.preventDefault();
+      const text = messageInput.value.trim();
+      if (!text) return;
+      messageInput.value = '';
+      await db.collection('messages').add({
+        text,
+        senderId: currentUser.uid,
+        senderProfile: {
+          fullName: userProfile.fullName,
+          profilePicUrl: userProfile.profilePicUrl
+        },
+        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+      });
+    };
+
+    // --- Format Timestamp ---
+    function formatTime(date) {
+      const d = new Date(date);
+      return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    }
+
+    // --- Escape HTML for Message Content ---
+    function escapeHTML(str) {
+      return str.replace(/[&<>"']/g, function (m) {
+        return ({
+          '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        })[m];
+      });
+    }
+
+    // --- Push Notifications Setup ---
+    async function setupPushNotifications() {
+      try {
+        // Request permission
+        const permission = await Notification.requestPermission();
+        if (permission !== 'granted') return;
+        // Register service worker
+        if ('serviceWorker' in navigator) {
+          const reg = await navigator.serviceWorker.register('firebase-messaging-sw.js');
+          messaging.useServiceWorker(reg);
+        }
+        // Get FCM token
+        const token = await messaging.getToken({ vapidKey: 'YOUR_VAPID_KEY' });
+        if (token) {
+          // Save token to user profile in Firestore
+          await db.collection('users').doc(currentUser.uid).update({ fcmToken: token });
+        }
+        // Listen for foreground messages
+        messaging.onMessage((payload) => {
+          if (payload.notification) {
+            new Notification(payload.notification.title, {
+              body: payload.notification.body,
+              icon: payload.notification.icon
+            });
+          }
+        });
+      } catch (err) {
+        console.log('Push notification error:', err);
+      }
+    }
+
+    // --- Service Worker Registration for PWA (offline support) ---
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('firebase-messaging-sw.js');
+      });
+    }
+
+    // --- Show Edit Modal with Current Data ---
+    editProfileBtn.onclick = () => {
+      if (!userProfile) {
+        alert("Profile not loaded yet. Please wait a moment and try again.");
+        return;
+      }
+      editFullName.value = userProfile.fullName || '';
+      editPhone.value = userProfile.phone || '';
+      editLocation.value = userProfile.location || '';
+      editProfilePic.value = '';
+      editProfileError.textContent = '';
+      editProfileModal.classList.remove('hidden');
+    };
+
+    // --- Hide Edit Modal ---
+    cancelEditBtn.onclick = () => {
+      editProfileModal.classList.add('hidden');
+    };
+
+    // --- Update Profile Logic ---
+    editProfileForm.onsubmit = async (e) => {
+      e.preventDefault();
+      editProfileError.textContent = '';
+      const fullName = editFullName.value.trim();
+      const phone = editPhone.value.trim();
+      const location = editLocation.value.trim();
+      const profilePicFile = editProfilePic.files[0];
+      let profilePicUrl = userProfile.profilePicUrl || '';
+
+      try {
+        // If new profile pic, upload and get URL
+        if (profilePicFile) {
+          const storageRef = storage.ref().child(`profile_pics/${currentUser.uid}`);
+          await storageRef.put(profilePicFile);
+          profilePicUrl = await storageRef.getDownloadURL();
+        }
+        // Update Firestore user doc
+        await db.collection('users').doc(currentUser.uid).update({
+          fullName, phone, location, profilePicUrl
+        });
+        // Update all messages sent by this user with new profile info
+        const msgs = await db.collection('messages').where('senderId', '==', currentUser.uid).get();
+        const batch = db.batch();
+        msgs.forEach(doc => {
+          batch.update(doc.ref, {
+            'senderProfile.fullName': fullName,
+            'senderProfile.profilePicUrl': profilePicUrl
+          });
+        });
+        await batch.commit();
+        // Refresh local profile and UI
+        userProfile.fullName = fullName;
+        userProfile.phone = phone;
+        userProfile.location = location;
+        userProfile.profilePicUrl = profilePicUrl;
+        showChatUI();
+        editProfileModal.classList.add('hidden');
+      } catch (err) {
+        editProfileError.textContent = err.message;
+      }
+    };
+
+    // --- Delete Profile Logic ---
+    deleteProfileBtn.onclick = async () => {
+      if (!confirm('Are you sure you want to delete your account? This cannot be undone.')) return;
+      try {
+        // Delete user doc from Firestore
+        await db.collection('users').doc(currentUser.uid).delete();
+        // Delete profile pic from Storage
+        if (userProfile.profilePicUrl) {
+          await storage.ref().child(`profile_pics/${currentUser.uid}`).delete();
+        }
+        // Delete all messages sent by this user
+        const msgs = await db.collection('messages').where('senderId', '==', currentUser.uid).get();
+        const batch = db.batch();
+        msgs.forEach(doc => batch.delete(doc.ref));
+        await batch.commit();
+        // Delete Auth user
+        await currentUser.delete();
+        // Sign out and reload UI
+        await auth.signOut();
+        alert('Your account has been deleted.');
+      } catch (err) {
+        alert('Error deleting account: ' + err.message);
+      }
+    };
+  </script>
+
+  <!-- Service Worker Template (outside main script) -->
+  <script type="text/plain" id="sw-template">
+    // filepath: firebase-messaging-sw.js
+    // --- Service Worker for Firebase Cloud Messaging ---
+    importScripts('https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js');
+    importScripts('https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js');
+
+    firebase.initializeApp({
+      apiKey: "YOUR_API_KEY",
+      authDomain: "YOUR_AUTH_DOMAIN",
+      projectId: "YOUR_PROJECT_ID",
+      storageBucket: "YOUR_STORAGE_BUCKET",
+      messagingSenderId: "YOUR_MESSAGING_SENDER_ID",
+      appId: "YOUR_APP_ID"
+    });
+
+    const messaging = firebase.messaging();
+
+    // Handle background push notifications
+    messaging.onBackgroundMessage(function(payload) {
+      const notificationTitle = payload.notification.title;
+      const notificationOptions = {
+        body: payload.notification.body,
+        icon: payload.notification.icon
+      };
+      self.registration.showNotification(notificationTitle, notificationOptions);
+    });
+  </script>
+
+  <!-- Service Worker Registration Script -->
+  <script>
+    // Dynamically create the service worker file from the template above
+    (function() {
+      const swContent = document.getElementById('sw-template').textContent
+        .replace(/YOUR_API_KEY/g, firebaseConfig.apiKey)
+        .replace(/YOUR_AUTH_DOMAIN/g, firebaseConfig.authDomain)
+        .replace(/YOUR_PROJECT_ID/g, firebaseConfig.projectId)
+        .replace(/YOUR_STORAGE_BUCKET/g, firebaseConfig.storageBucket)
+        .replace(/YOUR_MESSAGING_SENDER_ID/g, firebaseConfig.messagingSenderId)
+        .replace(/YOUR_APP_ID/g, firebaseConfig.appId);
+      const blob = new Blob([swContent], { type: 'application/javascript' });
+      const swUrl = URL.createObjectURL(blob);
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register(swUrl);
+      }
+    })();
+  </script>
+
+  <!-- Manifest for PWA -->
+  <script type="application/json" id="manifest-template">
+    {
+      "name": "Kisan Connect",
+      "short_name": "KisanConnect",
+      "start_url": ".",
+      "display": "standalone",
+      "background_color": "#f7faf5",
+      "theme_color": "#166534",
+      "icons": [
+        {
+          "src": "https://img.icons8.com/color/96/000000/tractor.png",
+          "sizes": "96x96",
+          "type": "image/png"
+        }
+      ]
+    }
+  </script>
+  <script>
+    // Dynamically create manifest.json from the template above
+    (function() {
+      const manifestContent = document.getElementById('manifest-template').textContent;
+      const blob = new Blob([manifestContent], { type: 'application/json' });
+      const manifestUrl = URL.createObjectURL(blob);
+      document.querySelector('link[rel="manifest"]').setAttribute('href', manifestUrl);
+    })();
+  </script>
+</body>
+</html>
